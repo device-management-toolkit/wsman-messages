@@ -200,10 +200,20 @@ export namespace Models {
     readonly BootguardStatus?: boolean
     readonly OptionsCleared?: boolean
     readonly BIOSLastStatus?: number[]
+    /** @deprecated Use {@link UefiBootParametersArray} instead. */
     UEFIBootParametersArray?: number[]
+    /** @deprecated Use {@link UefiBootNumberOfParams} instead. */
     UEFIBootNumberOfParams?: number[]
+    /** Request-side uint8[] from the AMT schema; separate from the legacy response field above. */
+    UefiBootParametersArray?: number[]
+    /** Request-side uint32 from the AMT schema; separate from the legacy response field above. */
+    UefiBootNumberOfParams?: number
     RPEEnabled?: boolean
     PlatformErase?: boolean
+  }
+  export interface RPECredentials {
+    psid?: string
+    ssdPassword?: string
   }
   export interface BootSettingDataResponse {
     AMT_BootSettingData: BootSettingData

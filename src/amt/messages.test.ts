@@ -4,7 +4,7 @@
  **********************************************************************/
 
 import { WSManErrors } from '../WSMan.js'
-import { Messages, Realms } from './index.js'
+import { Messages, Realms, RPEMaxSizes, RPEParameterTypes } from './index.js'
 import type { Models } from './index.js'
 import type { CIM } from '../index.js'
 import type { Selector } from '../WSMan.js'
@@ -313,6 +313,17 @@ describe('AMT Tests', () => {
     })
   })
   describe('BootSettingData Tests', () => {
+    it('exports RPE parameter types and max sizes without a Messages instance', () => {
+      expect(RPEParameterTypes).toEqual({ DeviceBitmask: 1, PSID: 10, SSDMasterPassword: 20 })
+      expect(RPEMaxSizes).toEqual({ DeviceBitmask: 4, PSID: 64, SSDMasterPassword: 64 })
+    })
+    it('types the GET response parameter count as a scalar UefiBootNumberOfParams', () => {
+      const response: Models.BootSettingDataResponse = {
+        AMT_BootSettingData: { ...bootSettingData, UefiBootNumberOfParams: 1 }
+      }
+
+      expect(response.AMT_BootSettingData.UefiBootNumberOfParams).toBe(1)
+    })
     it('should return a valid amt_BootSettingData Get wsman message', () => {
       const correctResponse = `${xmlHeader}${envelope}http://schemas.xmlsoap.org/ws/2004/09/transfer/Get</a:Action><a:To>/wsman</a:To><w:ResourceURI>http://intel.com/wbem/wscim/1/amt-schema/1/AMT_BootSettingData</w:ResourceURI><a:MessageID>${(messageId++).toString()}</a:MessageID><a:ReplyTo><a:Address>http://schemas.xmlsoap.org/ws/2004/08/addressing/role/anonymous</a:Address></a:ReplyTo><w:OperationTimeout>${operationTimeout}</w:OperationTimeout></Header><Body></Body></Envelope>`
       const response = amtClass.BootSettingData.Get()
@@ -329,9 +340,80 @@ describe('AMT Tests', () => {
       expect(response).toEqual(correctResponse)
     })
     it('should return a valid amt_BootSettingData Put wsman message', () => {
-      const correctResponse = `${xmlHeader}${envelope}http://schemas.xmlsoap.org/ws/2004/09/transfer/Put</a:Action><a:To>/wsman</a:To><w:ResourceURI>http://intel.com/wbem/wscim/1/amt-schema/1/AMT_BootSettingData</w:ResourceURI><a:MessageID>${(messageId++).toString()}</a:MessageID><a:ReplyTo><a:Address>http://schemas.xmlsoap.org/ws/2004/08/addressing/role/anonymous</a:Address></a:ReplyTo><w:OperationTimeout>${operationTimeout}</w:OperationTimeout></Header><Body><h:AMT_BootSettingData xmlns:h="http://intel.com/wbem/wscim/1/amt-schema/1/AMT_BootSettingData"><h:BIOSLastStatus>2</h:BIOSLastStatus><h:BIOSLastStatus>0</h:BIOSLastStatus><h:BIOSPause>false</h:BIOSPause><h:BIOSSetup>false</h:BIOSSetup><h:BootMediaIndex>0</h:BootMediaIndex><h:ConfigurationDataReset>false</h:ConfigurationDataReset><h:ElementName>Intel(r) AMT Boot Configuration Settings</h:ElementName><h:EnforceSecureBoot>false</h:EnforceSecureBoot><h:FirmwareVerbosity>0</h:FirmwareVerbosity><h:ForcedProgressEvents>false</h:ForcedProgressEvents><h:IDERBootDevice>0</h:IDERBootDevice><h:InstanceID>Intel(r) AMT:BootSettingData 0</h:InstanceID><h:LockKeyboard>false</h:LockKeyboard><h:LockPowerButton>false</h:LockPowerButton><h:LockResetButton>false</h:LockResetButton><h:LockSleepButton>false</h:LockSleepButton><h:OptionsCleared>true</h:OptionsCleared><h:OwningEntity>Intel(r) AMT</h:OwningEntity><h:ReflashBIOS>false</h:ReflashBIOS><h:SecureErase>false</h:SecureErase><h:UseIDER>false</h:UseIDER><h:UseSOL>false</h:UseSOL><h:UseSafeMode>false</h:UseSafeMode><h:UserPasswordBypass>false</h:UserPasswordBypass><h:UEFIBootNumberOfParams>1</h:UEFIBootNumberOfParams><h:UEFIBootParametersArray>1</h:UEFIBootParametersArray></h:AMT_BootSettingData></Body></Envelope>`
-      const response = amtClass.BootSettingData.Put(bootSettingData)
+      const correctResponse = `${xmlHeader}${envelope}http://schemas.xmlsoap.org/ws/2004/09/transfer/Put</a:Action><a:To>/wsman</a:To><w:ResourceURI>http://intel.com/wbem/wscim/1/amt-schema/1/AMT_BootSettingData</w:ResourceURI><a:MessageID>${(messageId++).toString()}</a:MessageID><a:ReplyTo><a:Address>http://schemas.xmlsoap.org/ws/2004/08/addressing/role/anonymous</a:Address></a:ReplyTo><w:OperationTimeout>${operationTimeout}</w:OperationTimeout></Header><Body><h:AMT_BootSettingData xmlns:h="http://intel.com/wbem/wscim/1/amt-schema/1/AMT_BootSettingData"><h:BIOSLastStatus>2</h:BIOSLastStatus><h:BIOSLastStatus>0</h:BIOSLastStatus><h:BIOSPause>false</h:BIOSPause><h:BIOSSetup>false</h:BIOSSetup><h:BootMediaIndex>0</h:BootMediaIndex><h:ConfigurationDataReset>false</h:ConfigurationDataReset><h:ElementName>Intel(r) AMT Boot Configuration Settings</h:ElementName><h:EnforceSecureBoot>false</h:EnforceSecureBoot><h:FirmwareVerbosity>0</h:FirmwareVerbosity><h:ForcedProgressEvents>false</h:ForcedProgressEvents><h:IDERBootDevice>0</h:IDERBootDevice><h:InstanceID>Intel(r) AMT:BootSettingData 0</h:InstanceID><h:LockKeyboard>false</h:LockKeyboard><h:LockPowerButton>false</h:LockPowerButton><h:LockResetButton>false</h:LockResetButton><h:LockSleepButton>false</h:LockSleepButton><h:OptionsCleared>true</h:OptionsCleared><h:OwningEntity>Intel(r) AMT</h:OwningEntity><h:ReflashBIOS>false</h:ReflashBIOS><h:SecureErase>false</h:SecureErase><h:UseIDER>false</h:UseIDER><h:UseSOL>false</h:UseSOL><h:UseSafeMode>false</h:UseSafeMode><h:UserPasswordBypass>false</h:UserPasswordBypass><h:UefiBootNumberOfParams>1</h:UefiBootNumberOfParams><h:UefiBootParametersArray>AQ==</h:UefiBootParametersArray></h:AMT_BootSettingData></Body></Envelope>`
+      const request: Models.BootSettingData = {
+        ...bootSettingData,
+        UefiBootNumberOfParams: 1,
+        UefiBootParametersArray: [1] // Placeholder only; not a valid RPE TLV payload.
+      }
+      const response = amtClass.BootSettingData.Put(request)
       expect(response).toEqual(correctResponse)
+    })
+    it('should write encoded RPE parameters through BootSettingData Put', () => {
+      const rpeParameters = amtClass.BootSettingData.CreateRPEParameters(0x4, { psid: 'ID', ssdPassword: 'pw' })
+      const request = {
+        ...bootSettingData,
+        UEFIBootNumberOfParams: [99],
+        UEFIBootParametersArray: [99],
+        ...rpeParameters
+      }
+      const response = amtClass.BootSettingData.Put(request)
+
+      expect(response).toContain(`<h:UefiBootNumberOfParams>3</h:UefiBootNumberOfParams>`)
+      expect(response).toContain(
+        `<h:UefiBootParametersArray>${btoa(String.fromCharCode(...rpeParameters.UefiBootParametersArray))}</h:UefiBootParametersArray>`
+      )
+      expect(response).not.toContain('UEFIBootParametersArray')
+      expect(response).not.toContain('UEFIBootNumberOfParams')
+    })
+    it('keeps serializing legacy UEFIBoot fields when request-side fields are absent', () => {
+      const response = amtClass.BootSettingData.Put(bootSettingData)
+
+      expect(response).toContain('<h:UEFIBootNumberOfParams>1</h:UEFIBootNumberOfParams>')
+      expect(response).toContain('<h:UEFIBootParametersArray>1</h:UEFIBootParametersArray>')
+    })
+    it('should encode an RPE device bitmask without credentials', () => {
+      expect(amtClass.BootSettingData.CreateRPEParameters(0x04000040)).toEqual({
+        UefiBootParametersArray: [0x86, 0x80, 1, 0, 4, 0, 0, 0, 0x40, 0, 0, 4],
+        UefiBootNumberOfParams: 1
+      })
+    })
+    it('should encode an RPE PSID and SSD master password after the device bitmask', () => {
+      const result = amtClass.BootSettingData.CreateRPEParameters(0x4, { psid: 'ID', ssdPassword: 'pw' })
+      expect(result.UefiBootParametersArray).toEqual([
+        0x86, 0x80, 1, 0, 4, 0, 0, 0, 4, 0, 0, 0,
+        0x86, 0x80, 10, 0, 2, 0, 0, 0, 0x49, 0x44,
+        0x86, 0x80, 20, 0, 2, 0, 0, 0, 0x70, 0x77
+      ])
+      expect(result.UefiBootNumberOfParams).toEqual(3)
+    })
+    it('should encode RPE credentials as UTF-8 and omit empty values', () => {
+      const result = amtClass.BootSettingData.CreateRPEParameters(0x4, { psid: '', ssdPassword: '\u00e9' })
+      expect(result.UefiBootParametersArray).toEqual([
+        0x86, 0x80, 1, 0, 4, 0, 0, 0, 4, 0, 0, 0, 0x86, 0x80, 20, 0, 2, 0, 0, 0, 0xc3, 0xa9
+      ])
+      expect(result.UefiBootNumberOfParams).toEqual(2)
+    })
+    it('should accept 64-byte RPE credentials with an SSD erase bit', () => {
+      expect(
+        amtClass.BootSettingData.CreateRPEParameters(0x4, { psid: 's'.repeat(64), ssdPassword: '\u00e9'.repeat(32) })
+          .UefiBootNumberOfParams
+      ).toEqual(3)
+    })
+    it.each([
+      [{ psid: 's'.repeat(65) }, WSManErrors.RPE_PSID_TOO_LONG],
+      [{ ssdPassword: '\u00e9'.repeat(33) }, WSManErrors.RPE_SSD_PASSWORD_TOO_LONG]
+    ])('should reject RPE credentials longer than 64 bytes', (credentials, error) => {
+      expect(() => amtClass.BootSettingData.CreateRPEParameters(0x4, credentials)).toThrow(error)
+    })
+    it.each([
+      -1,
+      0,
+      0.5,
+      0x100000000,
+      Number.NaN
+    ])('should reject zero or invalid RPE device bitmask %s', (mask) => {
+      expect(() => amtClass.BootSettingData.CreateRPEParameters(mask)).toThrow(WSManErrors.RPE_DEVICE_BITMASK)
     })
   })
   describe('EnvironmentDetectionSettingData Tests', () => {

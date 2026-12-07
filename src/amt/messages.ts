@@ -10,6 +10,9 @@ import type { Models, Types } from './index.js'
 import type { IPS } from '../index.js'
 import type { Selector } from '../WSMan.js'
 
+export const RPEParameterTypes = { DeviceBitmask: 1, PSID: 10, SSDMasterPassword: 20 } as const
+export const RPEMaxSizes = { DeviceBitmask: 4, PSID: 64, SSDMasterPassword: 64 } as const
+
 class AlarmClockService extends Base {
   className = Classes.ALARM_CLOCK_SERVICE
   /**
@@ -251,12 +254,80 @@ class BootCapabilities extends Base {
 }
 class BootSettingData extends Base {
   className = Classes.BOOT_SETTING_DATA
+
+  /**
+   * Encodes Remote Platform Erase UEFI boot parameters as Intel TLVs: [vendor 0x8086:2 LE][type:2 LE][length:4 LE][value].
+   * The device bitmask is always emitted first; empty credentials are omitted.
+   * @param deviceBitmask Devices to erase, using the bits reported by AMT_BootCapabilities.PlatformErase.
+   * @param credentials Optional UTF-8 PSID and SSD master password, each limited to 64 bytes.
+  * @returns Values for UefiBootParametersArray (bytes) and UefiBootNumberOfParams.
+   */
+  CreateRPEParameters = (
+    deviceBitmask: number,
+    credentials: Models.RPECredentials = {}
+  ): Pick<Models.BootSettingData, 'UefiBootParametersArray' | 'UefiBootNumberOfParams'> => {
+    // Intel's TLV format requires a type-1 device mask; zero selects no target (https://software.intel.com/sites/manageability/AMT_Implementation_and_Reference_Guide/WordDocuments/oneclickrecovery.htm#OCR_Transmitting).
+    if (!Number.isInteger(deviceBitmask) || deviceBitmask <= 0 || deviceBitmask > 0xffffffff) {
+      throw new Error(WSManErrors.RPE_DEVICE_BITMASK)
+    }
+    const encoder = new TextEncoder()
+    const parameters: { type: number; value: Uint8Array }[] = []
+    const mask = new Uint8Array(RPEMaxSizes.DeviceBitmask)
+    new DataView(mask.buffer).setUint32(0, deviceBitmask, true)
+    parameters.push({ type: RPEParameterTypes.DeviceBitmask, value: mask })
+    for (const { type, maxSize, value, error } of [
+      {
+        type: RPEParameterTypes.PSID,
+        maxSize: RPEMaxSizes.PSID,
+        value: credentials.psid,
+        error: WSManErrors.RPE_PSID_TOO_LONG
+      },
+      {
+        type: RPEParameterTypes.SSDMasterPassword,
+        maxSize: RPEMaxSizes.SSDMasterPassword,
+        value: credentials.ssdPassword,
+        error: WSManErrors.RPE_SSD_PASSWORD_TOO_LONG
+      }
+    ]) {
+      if (value == null || value === '') continue
+      const bytes = encoder.encode(value)
+      if (bytes.length > maxSize) throw new Error(error)
+      parameters.push({ type, value: bytes })
+    }
+
+    const buffer = new Uint8Array(parameters.reduce((size, { value }) => size + 8 + value.length, 0))
+    const view = new DataView(buffer.buffer)
+    let offset = 0
+    for (const { type, value } of parameters) {
+      view.setUint16(offset, 0x8086, true)
+      view.setUint16(offset + 2, type, true)
+      view.setUint32(offset + 4, value.length, true)
+      buffer.set(value, offset + 8)
+      offset += 8 + value.length
+    }
+    return { UefiBootParametersArray: Array.from(buffer), UefiBootNumberOfParams: parameters.length }
+  }
+
   /**
    * Changes properties of BootSettingData.
+    * Request-side Uefi fields take precedence over their corresponding legacy UEFIBoot fields.
    * @param bootSettingData BootSettingData Object.
    * @returns string
    */
-  Put = (bootSettingData: Models.BootSettingData): string => this.protectedPut(bootSettingData, false)
+  Put = (bootSettingData: Models.BootSettingData): string => {
+    const request = { ...bootSettingData }
+    if (request.UefiBootParametersArray != null) {
+      delete request.UEFIBootParametersArray
+    }
+    if (request.UefiBootNumberOfParams != null) {
+      delete request.UEFIBootNumberOfParams
+    }
+    if (request.UefiBootParametersArray != null) {
+      const binary = request.UefiBootParametersArray.map((byte) => String.fromCharCode(byte)).join('')
+      return this.protectedPut({ ...request, UefiBootParametersArray: btoa(binary) }, false)
+    }
+    return this.protectedPut(request, false)
+  }
 }
 class EnvironmentDetectionSettingData extends Base {
   className = Classes.ENVIRONMENT_DETECTION_SETTING_DATA
