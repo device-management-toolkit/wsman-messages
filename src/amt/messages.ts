@@ -260,12 +260,12 @@ class BootSettingData extends Base {
    * The device bitmask is always emitted first; empty credentials are omitted.
    * @param deviceBitmask Devices to erase, using the bits reported by AMT_BootCapabilities.PlatformErase.
    * @param credentials Optional UTF-8 PSID and SSD master password, each limited to 64 bytes.
-  * @returns Values for UefiBootParametersArray (bytes) and UefiBootNumberOfParams.
+   * @returns Values for UefiBootParametersArray (bytes) and UefiBootNumberOfParams.
    */
   CreateRPEParameters = (
     deviceBitmask: number,
     credentials: Models.RPECredentials = {}
-  ): Pick<Models.BootSettingData, 'UefiBootParametersArray' | 'UefiBootNumberOfParams'> => {
+  ): { UefiBootParametersArray: number[]; UefiBootNumberOfParams: number } => {
     // Intel's TLV format requires a type-1 device mask; zero selects no target (https://software.intel.com/sites/manageability/AMT_Implementation_and_Reference_Guide/WordDocuments/oneclickrecovery.htm#OCR_Transmitting).
     if (!Number.isInteger(deviceBitmask) || deviceBitmask <= 0 || deviceBitmask > 0xffffffff) {
       throw new Error(WSManErrors.RPE_DEVICE_BITMASK)
@@ -310,7 +310,8 @@ class BootSettingData extends Base {
 
   /**
    * Changes properties of BootSettingData.
-    * Request-side Uefi fields take precedence over their corresponding legacy UEFIBoot fields.
+   * Request-side Uefi fields take precedence over their corresponding legacy UEFIBoot fields.
+   * String UefiBootParametersArray values must already be base64-encoded; they are passed through without validation.
    * @param bootSettingData BootSettingData Object.
    * @returns string
    */
@@ -322,7 +323,7 @@ class BootSettingData extends Base {
     if (request.UefiBootNumberOfParams != null) {
       delete request.UEFIBootNumberOfParams
     }
-    if (request.UefiBootParametersArray != null) {
+    if (Array.isArray(request.UefiBootParametersArray)) {
       const binary = request.UefiBootParametersArray.map((byte) => String.fromCharCode(byte)).join('')
       return this.protectedPut({ ...request, UefiBootParametersArray: btoa(binary) }, false)
     }

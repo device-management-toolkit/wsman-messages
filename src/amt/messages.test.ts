@@ -339,12 +339,15 @@ describe('AMT Tests', () => {
       const response = amtClass.BootSettingData.Pull(enumerationContext)
       expect(response).toEqual(correctResponse)
     })
-    it('should return a valid amt_BootSettingData Put wsman message', () => {
+    it.each([
+      { parameters: [1] },
+      { parameters: 'AQ==' }
+    ])('should return a valid amt_BootSettingData Put wsman message for $parameters', ({ parameters }) => {
       const correctResponse = `${xmlHeader}${envelope}http://schemas.xmlsoap.org/ws/2004/09/transfer/Put</a:Action><a:To>/wsman</a:To><w:ResourceURI>http://intel.com/wbem/wscim/1/amt-schema/1/AMT_BootSettingData</w:ResourceURI><a:MessageID>${(messageId++).toString()}</a:MessageID><a:ReplyTo><a:Address>http://schemas.xmlsoap.org/ws/2004/08/addressing/role/anonymous</a:Address></a:ReplyTo><w:OperationTimeout>${operationTimeout}</w:OperationTimeout></Header><Body><h:AMT_BootSettingData xmlns:h="http://intel.com/wbem/wscim/1/amt-schema/1/AMT_BootSettingData"><h:BIOSLastStatus>2</h:BIOSLastStatus><h:BIOSLastStatus>0</h:BIOSLastStatus><h:BIOSPause>false</h:BIOSPause><h:BIOSSetup>false</h:BIOSSetup><h:BootMediaIndex>0</h:BootMediaIndex><h:ConfigurationDataReset>false</h:ConfigurationDataReset><h:ElementName>Intel(r) AMT Boot Configuration Settings</h:ElementName><h:EnforceSecureBoot>false</h:EnforceSecureBoot><h:FirmwareVerbosity>0</h:FirmwareVerbosity><h:ForcedProgressEvents>false</h:ForcedProgressEvents><h:IDERBootDevice>0</h:IDERBootDevice><h:InstanceID>Intel(r) AMT:BootSettingData 0</h:InstanceID><h:LockKeyboard>false</h:LockKeyboard><h:LockPowerButton>false</h:LockPowerButton><h:LockResetButton>false</h:LockResetButton><h:LockSleepButton>false</h:LockSleepButton><h:OptionsCleared>true</h:OptionsCleared><h:OwningEntity>Intel(r) AMT</h:OwningEntity><h:ReflashBIOS>false</h:ReflashBIOS><h:SecureErase>false</h:SecureErase><h:UseIDER>false</h:UseIDER><h:UseSOL>false</h:UseSOL><h:UseSafeMode>false</h:UseSafeMode><h:UserPasswordBypass>false</h:UserPasswordBypass><h:UefiBootNumberOfParams>1</h:UefiBootNumberOfParams><h:UefiBootParametersArray>AQ==</h:UefiBootParametersArray></h:AMT_BootSettingData></Body></Envelope>`
       const request: Models.BootSettingData = {
         ...bootSettingData,
         UefiBootNumberOfParams: 1,
-        UefiBootParametersArray: [1] // Placeholder only; not a valid RPE TLV payload.
+        UefiBootParametersArray: parameters // Placeholder only; not a valid RPE TLV payload.
       }
       const response = amtClass.BootSettingData.Put(request)
       expect(response).toEqual(correctResponse)
@@ -374,23 +377,86 @@ describe('AMT Tests', () => {
     })
     it('should encode an RPE device bitmask without credentials', () => {
       expect(amtClass.BootSettingData.CreateRPEParameters(0x04000040)).toEqual({
-        UefiBootParametersArray: [0x86, 0x80, 1, 0, 4, 0, 0, 0, 0x40, 0, 0, 4],
+        UefiBootParametersArray: [
+          0x86,
+          0x80,
+          1,
+          0,
+          4,
+          0,
+          0,
+          0,
+          0x40,
+          0,
+          0,
+          4
+        ],
         UefiBootNumberOfParams: 1
       })
     })
     it('should encode an RPE PSID and SSD master password after the device bitmask', () => {
       const result = amtClass.BootSettingData.CreateRPEParameters(0x4, { psid: 'ID', ssdPassword: 'pw' })
       expect(result.UefiBootParametersArray).toEqual([
-        0x86, 0x80, 1, 0, 4, 0, 0, 0, 4, 0, 0, 0,
-        0x86, 0x80, 10, 0, 2, 0, 0, 0, 0x49, 0x44,
-        0x86, 0x80, 20, 0, 2, 0, 0, 0, 0x70, 0x77
+        0x86,
+        0x80,
+        1,
+        0,
+        4,
+        0,
+        0,
+        0,
+        4,
+        0,
+        0,
+        0,
+        0x86,
+        0x80,
+        10,
+        0,
+        2,
+        0,
+        0,
+        0,
+        0x49,
+        0x44,
+        0x86,
+        0x80,
+        20,
+        0,
+        2,
+        0,
+        0,
+        0,
+        0x70,
+        0x77
       ])
       expect(result.UefiBootNumberOfParams).toEqual(3)
     })
     it('should encode RPE credentials as UTF-8 and omit empty values', () => {
       const result = amtClass.BootSettingData.CreateRPEParameters(0x4, { psid: '', ssdPassword: '\u00e9' })
       expect(result.UefiBootParametersArray).toEqual([
-        0x86, 0x80, 1, 0, 4, 0, 0, 0, 4, 0, 0, 0, 0x86, 0x80, 20, 0, 2, 0, 0, 0, 0xc3, 0xa9
+        0x86,
+        0x80,
+        1,
+        0,
+        4,
+        0,
+        0,
+        0,
+        4,
+        0,
+        0,
+        0,
+        0x86,
+        0x80,
+        20,
+        0,
+        2,
+        0,
+        0,
+        0,
+        0xc3,
+        0xa9
       ])
       expect(result.UefiBootNumberOfParams).toEqual(2)
     })
