@@ -50,7 +50,10 @@ export enum WSManErrors {
   DIGEST_PASSWORD = 'missing digestPassword',
   INSTANCE_ID = 'missing InstanceID',
   MISSING_USER_ACL_ENTRY_INFORMATION = 'Digest username and password or Kerberos SID is required',
-  USERNAME_TOO_LONG = 'Username is too long'
+  USERNAME_TOO_LONG = 'Username is too long',
+  RPE_DEVICE_BITMASK = 'RPE device bitmask must be a non-zero unsigned 32-bit integer',
+  RPE_PSID_TOO_LONG = 'PSID must not exceed 64 bytes',
+  RPE_SSD_PASSWORD_TOO_LONG = 'SSD master password must not exceed 64 bytes'
 }
 
 export enum BaseActions {
