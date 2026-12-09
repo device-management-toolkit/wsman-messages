@@ -1,3 +1,10 @@
+# [6.5.0](https://github.com/device-management-toolkit/wsman-messages/compare/v6.4.1...v6.5.0) (2026-12-09)
+
+
+### Features
+
+* **amt:** add RPE TLV parameter builder ([#1494](https://github.com/device-management-toolkit/wsman-messages/issues/1494)) ([177c6cc](https://github.com/device-management-toolkit/wsman-messages/commit/177c6cc67a2aa1d957fbb82eb5d84fcf93b9176e))
+
 # [6.5.0](https://github.com/device-management-toolkit/wsman-messages/compare/v6.4.1...v6.5.0) (2026-12-08)
 
 
